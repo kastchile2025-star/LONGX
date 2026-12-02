@@ -1,0 +1,9 @@
+# Paleta de los gráficos del panel (st.echarts_chart y los gráficos integrados de Streamlit), una por modo.
+# Posición 1: el color del texto, para la serie principal (BTC hoy, el ciclo en curso).
+# Posiciones 2 a 8: paleta categórica en orden fijo (azul, naranja, verde azulado, amarillo, rosa, verde, violeta),
+# con tonos propios para el modo oscuro. Definir [theme.light] y [theme.dark] mantiene el selector claro/oscuro.
+[theme.light]
+chartCategoricalColors = ["#191919", "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"]
+
+[theme.dark]
+chartCategoricalColors = ["#efefef", "#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef"]

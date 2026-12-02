@@ -84,6 +84,14 @@ python -m venv .venv
 
 **Panel web local** ([app.py](app.py)): muestra los mismos resultados en el navegador, con las probabilidades FedWatch editables en la barra lateral. Abre http://localhost:8501.
 
+Los gráficos de la pestaña "Análogos" son interactivos (Apache ECharts, en [graficos_interactivos.py](graficos_interactivos.py)):
+
+- al pasar el cursor se lee cada línea en ese día;
+- un clic en la leyenda muestra u oculta cada serie;
+- con la rueda del mouse o la barra inferior se acerca un tramo.
+
+La paleta de los gráficos, una para el modo claro y otra para el oscuro, está en [.streamlit/config.toml](.streamlit/config.toml). Si la cambias, reinicia el panel.
+
 ```powershell
 .\.venv\Scripts\streamlit.exe run app.py --server.port 8501
 ```
@@ -114,7 +122,6 @@ Antes de cada corrida, actualiza las probabilidades FedWatch, con `--fedwatch` o
 | 7 · Cruce de la muerte | SMA50 < SMA200. Entra en el ECM (estado al cierre del mes anterior) y en el GARCH (estado del día anterior, en la media), y ajusta las bandas según el régimen. En la proyección es **endógeno**: se recalcula sobre la trayectoria de cada escenario hasta que converge. Incluye un estudio de todos los cruces desde 2015 (`salidas/cruces_sma.csv`), cada uno etiquetado con su fase del ciclo de 4 años |
 | 8 · Ciclo de 4 años | Ciclos de halving a halving, con el máximo (buscado en los 24 meses posteriores al halving), el mínimo posterior (confirmado cuando BTC sube más de 50 % desde él) y la duración de cada fase. Variables: ATH acumulado, caída desde el ATH, SMA de 200 semanas, mes del ciclo y `bajista_cal` (1 en los meses 18-30 desde el halving, por calendario). `bajista_cal` entra en el ECM como control y en la proyección; el script también estima el ECM **sin** ella y muestra las dos proyecciones (`salidas/ecm_sensibilidad_ciclo.csv`) |
 | 9 · Fondo del ciclo | Niveles de referencia para el mínimo del ciclo en curso: caída desde el ATH como en 2016 y 2020 y su extrapolación, SMA de 200 semanas (tocarla o perforarla como en mínimos anteriores), ATH del ciclo anterior como soporte, mínimos de las trayectorias del ECM y banda −1σ. Da la zona central (cuartiles de los métodos históricos) y la ventana por calendario (meses del ATH al mínimo en ciclos anteriores) (`salidas/fondo_ciclo.csv`) |
-
 | 10 · Análogos históricos | "La historia no se repite, pero rima": busca los momentos anteriores más parecidos a hoy y muestra qué hizo BTC después (30 a 365 días, caída y subida máximas, y qué hizo la Fed en los 6 meses siguientes). Usa tres criterios: (1) **estado del mercado**, con 11 variables estandarizadas (caída desde el máximo de 2 años, BTC vs. SMA200, SMA50 vs. SMA200, retornos a 30 y 180 días, volatilidad, mes del ciclo, cambio de la Fed en 12 meses, 2Y menos la Fed, cambio del 10Y y del DXY en 6 meses); (2) **forma de los últimos 180 días** de log-precio, solo con tramos de correlación ≥ 0,5 y comparada con un camino plano; (3) **reloj del ciclo**, es decir, la misma distancia desde el ATH y desde el halving. Solo busca antes del ATH del ciclo en curso y toma un análogo por episodio (`salidas/analogos.csv`, `salidas/analogos.png`) |
 
 Salidas en `salidas/`: `modelo_btc_macro.png` (panel de 6 gráficos), `analogos.png` (análogos, 4 paneles), `ciclos_fed.csv`, `cruces_sma.csv`, `fondo_ciclo.csv`, `ecm_sensibilidad_ciclo.csv`, `analogos.csv` y `resumen.json` (cifras clave de la corrida).

@@ -6,4 +6,4 @@ statsmodels
 arch
 matplotlib
 lxml
-streamlit
+streamlit>=1.68

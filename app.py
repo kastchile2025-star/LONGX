@@ -13,11 +13,11 @@ from types import SimpleNamespace
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import streamlit as st
 
+import graficos_interactivos as gi
 import modelo_btc_macro as mb
 
 st.set_page_config(page_title="LongX · BTC vs. Fed", layout="wide")
@@ -42,14 +42,10 @@ def cargar(dia: str):
         cz = mb.estudio_cruces(historia, m, ultimo_dia)
         corr = mb.tabla_correlaciones(d, m)
         ciclos = mb.tabla_ciclos_fed(d, ultimo_dia)
-        # Análogos: no dependen de FedWatch, así que la figura se dibuja una vez por día y se guarda como PNG
+        # Análogos: no dependen de FedWatch, así que se calculan una vez por día
         an = mb.estudio_analogos(historia, cz["ciclos"], ultimo_dia)
-        fig_an = mb.graficar_analogos(an, guardar=False)
-        png = io.BytesIO()
-        fig_an.savefig(png, format="png", dpi=110)
-        plt.close(fig_an)
     return dict(hoy=hoy, d=d, m=m, fechas_ipc=fechas_ipc, ultimo_dia=ultimo_dia, ecm=ecm, ecm_alt=ecm_alt, etf=etf, mk=mk,
-                historia=historia, an=an, an_png=png.getvalue(),
+                historia=historia, an=an,
                 fechas_futuras=fechas_futuras, gm=gm, es=es, cz=cz, corr=corr, ciclos=ciclos, log=buf.getvalue())
 
 
@@ -306,12 +302,21 @@ with tabs[8]:
     for col, (_, r) in zip(c, ana["resumen"].iterrows()):
         col.metric(f"{r['Método']}: mediana a 365 días", f"{r['Mediana 365 días']:+.0%}",
                    f"caída máx. en 180 días (mediana) {r['Mediana caída máx. 180d']:+.0%}", delta_color="off")
-    e1, t1 = ana["estado"].iloc[0], ana["trayectoria"].iloc[0]
-    rel_ath = ana["relojes"][ana["relojes"]["Reloj"] == "Días desde el ATH"]
-    st.image(R["an_png"],
-             alt=f"Análogos de BTC. Por estado del mercado, el más parecido es {e1['Fecha']:%m-%Y}; por forma reciente, "
-                 f"{t1['Fecha']:%m-%Y}. A {ana['dias']['ATH']} días del ATH, el mínimo ya había pasado en "
-                 f"{(rel_ath['Meses desde el mínimo'] > 0).sum()} de {len(rel_ath)} ciclos anteriores.")
+    tema = st.context.theme.type
+    paneles = [
+        ("1 · Por estado del mercado (ciclo, técnico y macro)", "an_estado", gi.abanico(ana, "estado")),
+        (f"2 · Por forma de los últimos {ana['ventana']} días", "an_forma", gi.abanico(ana, "forma")),
+        ("3 · Reloj del ATH: misma distancia desde el máximo", "an_ath", gi.reloj(ana, "ATH", tema)),
+        ("4 · Reloj del halving: misma distancia desde el halving", "an_halving", gi.reloj(ana, "Halving", tema)),
+    ]
+    for fila in (paneles[:2], paneles[2:]):
+        for col, (titulo, clave, (opcion, alt)) in zip(st.columns(2), fila):
+            col.markdown(f"**{titulo}**")
+            col.echarts_chart(opcion, height=gi.ALTO, key=clave, alt=alt)
+    st.caption("Pasa el cursor sobre un gráfico para leer cada línea en ese día; clic en la leyenda para ocultar o "
+               "mostrar una serie; rueda del mouse o barra inferior para acercar un tramo. Arriba, cada análogo está "
+               "reescalado para que su día 0 coincida con el precio de hoy. Abajo, los triángulos marcan el mínimo "
+               "de cada ciclo; el del ciclo en curso aún no está confirmado.")
     st.markdown(f"**1 · Por estado del mercado** ({len(mb.VARS_ANALOGOS)} variables de ciclo, técnico, momentum, "
                 f"volatilidad y macro, estandarizadas). Distancia: 0 = idéntico; la mediana de todos los días es "
                 f"{ana['dist_tipica']:.2f}.")
